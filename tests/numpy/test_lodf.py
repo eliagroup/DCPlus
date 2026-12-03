@@ -13,7 +13,6 @@ import pypowsybl
 import pytest
 
 from dc_plus.example_grids.pypowsbl.example_grids import (
-    PANDAPOWER_NETWORKS_FOR_POWSYBL,
     POWSYBL_NETWORKS,
     POWSYBL_NETWORKS_SHORT_LIST,
     basic_node_breaker_network_powsybl,
@@ -38,7 +37,6 @@ from dc_plus.preprocess.create_network_data import create_network_data_pypowsybl
 
 powsybl_networks = POWSYBL_NETWORKS
 powsybl_networks_short_list = POWSYBL_NETWORKS_SHORT_LIST
-pandapower_networks = PANDAPOWER_NETWORKS_FOR_POWSYBL
 
 
 def _assert_branch_outage_one_step_matches_powsybl(
@@ -173,7 +171,7 @@ def test_lodf_full_rank_update_multi_outage():
         )
 
 
-@pytest.mark.parametrize("get_net", powsybl_networks + pandapower_networks)
+@pytest.mark.parametrize("get_net", powsybl_networks)
 # @pytest.mark.parametrize("get_net", [pypowsybl.network.create_ieee14])
 # @pytest.mark.parametrize("get_net", [create_complex_grid_battery_hvdc_svc_3w_trafo])
 # @pytest.mark.parametrize("get_net", [pypowsybl.network.create_micro_grid_be_network])

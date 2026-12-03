@@ -8,16 +8,13 @@
 """Powsybl network helper functions."""
 
 import logging
-import tempfile
 from typing import Optional
 
 import numpy as np
-import pandapower
 import pandas as pd
 import pypowsybl
 import pypowsybl.loadflow
 import pytest
-from pypowsybl._pypowsybl import LoadFlowComponentStatus
 from pypowsybl.loadflow import Parameters as LoadFlowParameters
 from pypowsybl.network import Network
 from pypowsybl.security.impl.parameters import Parameters as SecurityParameters
@@ -136,16 +133,8 @@ def _load_test_grid(
     use_reactive_limits: bool = False,
     set_limited_generators_to_not_voltage_regulator: bool = False,
 ) -> tuple[Network, NetworkInformation, JacobianInterface]:
-    """Load a test pandapower or powsybl grid and prepare the network data and Jacobian."""
-    is_powsybl_net = isinstance(get_net(), pypowsybl.network.Network)
-    if is_powsybl_net:
-        net = get_net()  # type: pypowsybl.network.Network
-    else:
-        net_pandapower = get_net()
-        try:
-            net = load_pandapower_net_for_powsybl(net_pandapower)
-        except Exception as e:
-            pytest.skip(f"Pandapower loading failed: {e}")
+    """Load a test powsybl grid and prepare the network data and Jacobian."""
+    net = get_net()  # type: pypowsybl.network.Network
     try:
         select_a_generator_as_slack_and_run_loadflow(net)
     except Exception as e:
@@ -189,152 +178,3 @@ def _load_test_grid(
     )
 
     return net, network_info, jacobian_data
-
-
-def load_pandapower_net_for_powsybl(net: pandapower.pandapowerNet) -> pypowsybl.network.Network:
-    """Load a pandapower network and convert it to a pypowsybl network.
-
-    Known pandapower test grids that fail to convert:
-    (This list is a logical AND of convert_from_pandapower and grid2opt conversion methods
-    + the logical OR of check_powsybl_import errors)
-    'example_multivoltage'      -> Generator minimum reactive power is not set
-    'simple_four_bus_system'    -> Generator minimum reactive power is not set
-    'simple_mv_open_ring_net'   -> 2 windings transformer '0_1_6': b is invalid
-    'create_cigre_network_hv'   -> Generator minimum reactive power is not set
-    'case145'                   -> Transformer with negative resistance
-
-    Parameters
-    ----------
-    net : pandapower.pandapowerNet
-        The pandapower network to convert.
-
-    Returns
-    -------
-    pypowsybl.network.Network
-        The converted pypowsybl network.
-
-    """
-    try:
-        pypowsybl_network = load_pandapower_net_for_powsybl_with_convert_from_pandapower(net)
-        check_powsybl_import(pypowsybl_network)
-    except (pypowsybl.PyPowsyblError, ValueError) as e:
-        try:
-            pypowsybl_network = load_pandapower_net_via_grid2opt_for_powsybl(net)
-            check_powsybl_import(pypowsybl_network)
-        except Exception as e2:
-            raise ValueError(
-                f"Failed to convert pandapower net to pypowsybl network. "
-                f"pypowsybl.network.convert_from_pandapower: {e}. Conversion via grid2opt failed with error: {e2}"
-            ) from e2
-
-    return pypowsybl_network
-
-
-def load_pandapower_net_for_powsybl_with_convert_from_pandapower(net: pandapower.pandapowerNet) -> pypowsybl.network.Network:
-    """Load a pandapower network and convert it to a pypowsybl network using convert_from_pandapower.
-
-    Known pandapower test grids that fail to convert:
-    'example_simple'            -> Generator minimum reactive power is not set
-    'example_multivoltage'      -> Generator minimum reactive power is not set
-    'simple_four_bus_system'    -> Generator minimum reactive power is not set
-    'simple_mv_open_ring_net'   -> 2 windings transformer '0_1_6': b is invalid
-    'create_cigre_network_hv'   -> Generator minimum reactive power is not set
-
-    Parameters
-    ----------
-    net : pandapower.pandapowerNet
-        The pandapower network to convert.
-
-    Returns
-    -------
-    pypowsybl.network.Network
-        The converted pypowsybl network.
-    """
-    if "sgen" in net and not net.sgen.empty:
-        if "max_p_mw" in net.sgen.columns:
-            net.sgen.loc[net.sgen["max_p_mw"].isna(), "max_p_mw"] = 500.0
-        if "min_p_mw" in net.sgen.columns:
-            net.sgen.loc[net.sgen["min_p_mw"].isna(), "min_p_mw"] = -500.0
-        if "max_q_mvar" in net.sgen.columns:
-            net.sgen.loc[net.sgen["max_q_mvar"].isna(), "max_q_mvar"] = 500.0
-        if "min_q_mvar" in net.sgen.columns:
-            net.sgen.loc[net.sgen["min_q_mvar"].isna(), "min_q_mvar"] = -500.0
-    pypowsybl_network = pypowsybl.network.convert_from_pandapower(net)
-    return pypowsybl_network
-
-
-def load_pandapower_net_via_grid2opt_for_powsybl(
-    net: pandapower.pandapowerNet,
-) -> pypowsybl.network.Network:
-    """Load a pandapower network and convert it to a pypowsybl network using grid2opt.
-
-    Known pandapower test grids that fail to convert:
-    'example_multivoltage'      -> Transformer with negative resistance
-    'create_cigre_network_hv'   -> Line with different voltage levels -> failed transformer conversion
-    'case14'                    -> Line with different voltage levels -> failed transformer conversion
-    'case_ieee30'               -> Line with different voltage levels -> failed transformer conversion
-    'case57'                    -> Line with different voltage levels -> failed transformer conversion
-    'case89pegase'              -> Line with different voltage levels -> failed transformer conversion
-    'case118'                   -> Line with different voltage levels -> failed transformer conversion
-    'case145'                   -> Transformer with negative resistance
-    'case_illinois200'          -> Line with different voltage levels -> failed transformer conversion
-    'case300'                   -> Line with different voltage levels -> failed transformer conversion
-
-    Parameters
-    ----------
-    net : pandapower.pandapowerNet
-        The pandapower network to convert.
-
-    Returns
-    -------
-    pypowsybl.network.Network
-        The converted pypowsybl network.
-    """
-    pandapower.runpp(net)
-    with tempfile.NamedTemporaryFile(suffix=".mat", delete=True) as tmpfile:
-        _ = pandapower.converter.to_mpc(net, tmpfile.name)
-        loading_params = {
-            "matpower.import.ignore-base-voltage": "false",  # change the voltage from per unit to Kv
-        }
-        pypowsybl_network = pypowsybl.network.load(tmpfile.name, loading_params)
-    return pypowsybl_network
-
-
-def check_powsybl_import(pypowsybl_network: pypowsybl.network.Network) -> None:
-    """Check the import of a pypowsybl network.
-
-    Parameters
-    ----------
-    pypowsybl_network : pypowsybl.network.Network
-        The pypowsybl network to test.
-
-    Raises
-    ------
-    ValueError
-        If a transformer with negative resistance is found in the converted network.
-        If a line with different voltage levels is found in the converted network.
-        If the load flow does not converge.
-    """
-    # importing pn.example_multivoltage -> one transformer has negative resistance
-    transformers = pypowsybl_network.get_2_windings_transformers()
-    if len(transformers[transformers["r"] < 0]) > 0:
-        raise ValueError("A Transformer in the converted pandapower net has a negive resistance")
-
-    # test if lines have the same voltage level
-    line_voltage = pypowsybl_network.get_lines(attributes=["voltage_level1_id", "voltage_level2_id"])
-    line_voltage = line_voltage.merge(
-        pypowsybl_network.get_voltage_levels(attributes=["nominal_v"]), left_on="voltage_level1_id", right_index=True
-    )
-    line_voltage = line_voltage.merge(
-        pypowsybl_network.get_voltage_levels(attributes=["nominal_v"]),
-        left_on="voltage_level2_id",
-        right_index=True,
-        suffixes=("_vl1", "_vl2"),
-    )
-    if not all(line_voltage["nominal_v_vl1"] == line_voltage["nominal_v_vl2"]):
-        raise ValueError("A Line in the converted pandapower net has two different voltage levels")
-
-    powsybl_loadflow_param = get_powsybl_loadflow_parameter("academic")
-    loadflow_res = pypowsybl.loadflow.run_ac(pypowsybl_network, parameters=powsybl_loadflow_param)[0]
-    if loadflow_res.status != LoadFlowComponentStatus.CONVERGED:
-        raise ValueError(f"Load flow failed: {loadflow_res.status_text}")

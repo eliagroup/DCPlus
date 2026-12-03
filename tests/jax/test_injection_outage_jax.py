@@ -13,7 +13,7 @@ import pytest
 jax.config.update("jax_enable_x64", True)
 jax.config.update("jax_platform_name", "cpu")
 
-from dc_plus.example_grids.pypowsbl.example_grids import PANDAPOWER_NETWORKS_FOR_POWSYBL, POWSYBL_NETWORKS
+from dc_plus.example_grids.pypowsbl.example_grids import POWSYBL_NETWORKS
 from dc_plus.importing.powsybl.powsybl_import import _get_injections_powsybl
 from dc_plus.importing.powsybl.powsybl_network_helpers import _load_test_grid
 from dc_plus.jax.injection_outage import (
@@ -31,7 +31,6 @@ from dc_plus.interfaces.network_inputs import (
 from dc_plus.numpy.injection_outage import non_voltage_regulating_injection_outage_dx as numpy_injection_outage_dx
 
 powsybl_networks = POWSYBL_NETWORKS
-pandapower_networks = PANDAPOWER_NETWORKS_FOR_POWSYBL
 TOL = 1e-10
 
 
@@ -191,7 +190,7 @@ def test_non_voltage_regulating_injection_outage_jax_batch_multi_outage() -> Non
     np.testing.assert_allclose(dx_batch_jax, dx_batch_numpy, rtol=TOL, atol=TOL)
 
 
-@pytest.mark.parametrize("get_net", powsybl_networks + pandapower_networks)
+@pytest.mark.parametrize("get_net", powsybl_networks)
 def test_non_voltage_regulating_injection_outage_jax(get_net) -> None:
     net, network_info, jacobian_data = _load_test_grid(get_net)
     dynamic_info = network_info.dynamic_network_data
@@ -230,7 +229,7 @@ def test_non_voltage_regulating_injection_outage_jax(get_net) -> None:
     np.testing.assert_allclose(dx_batch_jax, dx_batch_numpy, rtol=TOL, atol=TOL)
 
 
-@pytest.mark.parametrize("get_net", powsybl_networks + pandapower_networks)
+@pytest.mark.parametrize("get_net", powsybl_networks)
 def test_non_voltage_regulating_injection_outage_monitored_jax(get_net) -> None:
     net, network_info, jacobian_data = _load_test_grid(get_net)
     dynamic_info = network_info.dynamic_network_data

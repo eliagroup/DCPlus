@@ -34,7 +34,7 @@ jax.config.update("jax_enable_x64", True)
 # set jax to cpu for testing
 jax.config.update("jax_platform_name", "cpu")
 
-from dc_plus.example_grids.pypowsbl.example_grids import PANDAPOWER_NETWORKS_FOR_POWSYBL, POWSYBL_NETWORKS
+from dc_plus.example_grids.pypowsbl.example_grids import POWSYBL_NETWORKS
 from dc_plus.jax.lodf_branches import line_outage_post_contingency_monitored
 from dc_plus.interfaces.network_inputs import (
     JacobianComponentInputs,
@@ -47,7 +47,6 @@ from dc_plus.interfaces.network_information import BusType
 from dc_plus.numpy.lodf import branch_outage_update_inverse
 
 powsybl_networks = POWSYBL_NETWORKS
-pandapower_networks = PANDAPOWER_NETWORKS_FOR_POWSYBL
 TOL = 1e-10
 
 
@@ -261,7 +260,7 @@ def test_lodf_jax_matches_numpy_monitored():
         np.testing.assert_allclose(np.asarray(lf_res.n_1_q_to[pos]), s_to_expected.imag, rtol=TOL, atol=TOL)
 
 
-@pytest.mark.parametrize("get_net", powsybl_networks + pandapower_networks)
+@pytest.mark.parametrize("get_net", powsybl_networks)
 # @pytest.mark.parametrize("get_net", [pypowsybl.network.create_ieee14])
 # @pytest.mark.parametrize("get_net", [create_complex_grid_battery_hvdc_svc_3w_trafo])
 def test_lodf_jax_full_rank_update_compare_powsybl(get_net):

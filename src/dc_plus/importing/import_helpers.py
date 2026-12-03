@@ -7,7 +7,7 @@
 
 """Helper functions for importing network data.
 
-Helpers independent of the specific source (e.g., Powsybl, Pandapower).
+Helpers independent of the specific source format (e.g., Powsybl).
 """
 
 from typing import TypeVar

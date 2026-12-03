@@ -8,7 +8,6 @@
 """Example grids created with Powsybl and used for testing and benchmarking."""
 
 import numpy as np
-import pandapower.networks as pn
 import pandas as pd
 import pypowsybl
 from pypowsybl.network import Network
@@ -1005,25 +1004,4 @@ POWSYBL_NETWORKS_IEEE = [
 # TODO: check this network and add to POWSYBL_NETWORKS if possible (currently fails)
 POWSYBL_NETWORKS_NOT_IMPLEMENTED = [
     pypowsybl.network.create_micro_grid_be_network,
-]
-
-PANDAPOWER_NETWORKS_FOR_POWSYBL = [
-    pn.panda_four_load_branch,
-    pn.four_loads_with_branches_out,
-    pn.create_cigre_network_mv,
-    pn.case4gs,
-    pn.case5,
-    pn.case6ww,
-    pn.case9,
-    pn.case14,
-    pn.case24_ieee_rts,
-    pn.case30,
-    pn.case_ieee30,
-    pn.case39,
-    pn.case57,
-    pn.case89pegase,
-    pn.case118,
-    pn.kb_extrem_vorstadtnetz_2,
-    pn.kb_extrem_vorstadtnetz_trafo_1,
-    pn.kb_extrem_vorstadtnetz_trafo_2,
 ]

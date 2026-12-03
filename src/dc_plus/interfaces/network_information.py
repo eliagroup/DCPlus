@@ -42,36 +42,13 @@ class BusType(IntEnum):
     PQ = 2
 
 
-BranchTypePandapower: TypeAlias = Literal[
-    "line",
-    "trafo",
-    "trafo3w_lv",
-    "trafo3w_mv",
-    "trafo3w_hv",
-    "impedance",
-]
 BranchTypePowsybl: TypeAlias = Literal[
     "LINE",
     "TWO_WINDINGS_TRANSFORMER",
     "TIE_LINE",
 ]
-BranchType: TypeAlias = Literal[BranchTypePandapower, BranchTypePowsybl]
+BranchType: TypeAlias = BranchTypePowsybl
 
-InjectionTypePandapower: TypeAlias = Literal[
-    "ext_grid",
-    "gen",
-    "load",
-    "shunt",
-    "sgen",
-    "ward",
-    "ward_load",
-    "ward_shunt",
-    "xward",
-    "xward_load",
-    "xward_shunt",
-    "dcline_from",
-    "dcline_to",
-]
 InjectionTypePowsybl: TypeAlias = Literal[
     "LOAD",
     "GENERATOR",
@@ -80,7 +57,7 @@ InjectionTypePowsybl: TypeAlias = Literal[
     "STATIC_VAR_COMPENSATOR",
     "SHUNT_COMPENSATOR",
 ]
-InjectionType: TypeAlias = Literal[InjectionTypePandapower, InjectionTypePowsybl]
+InjectionType: TypeAlias = InjectionTypePowsybl
 AssetType: TypeAlias = Literal[BranchType, InjectionType]
 
 

@@ -9,7 +9,6 @@
 
 import numpy as np
 import pypowsybl
-from pandapower.auxiliary import pandapowerNet
 
 from dc_plus.importing.import_helpers import (
     _empty_schema_dataframe,
@@ -31,14 +30,6 @@ from dc_plus.importing.import_schema import (
     ShuntParamSchema,
     TapChangerParamSchema,
     TapPositionParamSchema,
-)
-from dc_plus.importing.pandapower.import_helpers import _get_slack_bus_id
-from dc_plus.importing.pandapower.pandapower_import import (
-    _get_branches_parameter_pandapower,
-    _get_buses_pandapower,
-    _get_injections_pandapower,
-    _get_limits_parameter_pandapower,
-    _get_shunts_pandapower,
 )
 from dc_plus.importing.powsybl.powsybl_import import (
     _get_branches_parameter_powsybl,
@@ -452,42 +443,4 @@ def _get_empty_tap_imports() -> tuple[
         _empty_schema_dataframe(TapChangerParamSchema),
         _empty_schema_dataframe(TapPositionParamSchema),
         _empty_schema_dataframe(TapPositionParamSchema),
-    )
-
-
-def create_network_data_pandapower(
-    network: pandapowerNet,
-) -> NetworkInformation:
-    """Create the network data from a Pandapower network.
-
-    Creates the central network data structures used in DCplus from a Pandapower network.
-
-    Parameters
-    ----------
-    network : pandapowerNet
-        The Pandapower network.
-
-    Returns
-    -------
-    NetworkInformation
-        The network information.
-    """
-    branches = _get_branches_parameter_pandapower(network, split_trafo_charging=True)
-    injections = _get_injections_pandapower(network)
-    shunts = _get_shunts_pandapower(network)
-    slack_id = _get_slack_bus_id(network)
-    buses = _get_buses_pandapower(net=network, slack_id=slack_id)
-    limits = _get_limits_parameter_pandapower(network)
-    ratio_changer, phase_changer, ratio_positions, phase_positions = _get_empty_tap_imports()
-
-    return _create_network_data(
-        buses=buses,
-        branches=branches,
-        injections=injections,
-        limits=limits,
-        shunts=shunts,
-        ratio_changer=ratio_changer,
-        phase_changer=phase_changer,
-        ratio_positions=ratio_positions,
-        phase_positions=phase_positions,
     )
