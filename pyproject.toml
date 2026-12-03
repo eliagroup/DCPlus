@@ -88,11 +88,6 @@ doc = [
     "mkdocs-techdocs-core >=1.5.4",
     "mkdocstrings[python]>=0.30.0",
 ]
-devgpu =[
-    "jax[cuda12]==0.6.2",
-    "tensorflow>=2.20.0,<3.0.0",
-    "tensorboard>=2.20.0,<3.0.0"
-]
 
 # TOOLS
 [tool.uv]
