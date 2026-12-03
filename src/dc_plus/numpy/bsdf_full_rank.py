@@ -341,6 +341,7 @@ def _accumulate_sub_delta(
 
 
 def _accumulate_branch_reassignment_delta(
+    *,
     delta_block: Float[np.ndarray, " k k"],
     position_lookup: dict[int, int],
     branch_indices_with_delta: Int[np.ndarray, " n_branch_delta"],
@@ -603,6 +604,7 @@ def _apply_new_bus_diagonal_adjustment(
 
 
 def _build_delta_block(
+    *,
     idx_list: Int[np.ndarray, " k"],
     dtype: np.dtype,
     branch_indices_with_delta: Int[np.ndarray, " n_branch_delta"],
@@ -743,6 +745,7 @@ def _build_delta_block(
 
 
 def compute_bsdf_update(
+    *,
     jacobian_inv: Float[np.ndarray, " n_eq n_eq"],
     bus_to_split: int,
     new_bus_b_index: int,
