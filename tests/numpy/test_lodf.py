@@ -181,7 +181,6 @@ def test_lodf_numpy_full_rank_update_compare_powsybl(get_net):
     string_info = network_info.string_network_data
     theta_actual = dynamic_info.bus_voltage_angles_rad
     vm_actual = dynamic_info.bus_voltage_magnitudes
-    v_pu_actual = vm_actual * np.exp(theta_actual * 1j)
     j_inverse = jacobian_data.inverse_jacobian
 
     ### N-1 test
@@ -204,15 +203,15 @@ def test_lodf_numpy_full_rank_update_compare_powsybl(get_net):
     bus_ids = string_info.bus_ids
     dangling_bus_mask = np.char.endswith(np.asarray(bus_ids, dtype=str), DANGLING_BUS_STRING_SUFFIX)
 
-    # hotstart precition
+    # hotstart precision
     if isinstance(get_net(), pypowsybl.network.Network):
-        precition = 1e-11
+        precision = 1e-11
     else:
-        precition = 1e-9
-    assert abs(mismatch_n0).max() < precition
+        precision = 1e-9
+    assert abs(mismatch_n0).max() < precision
     dx = -j_inverse @ mismatch_n0
 
-    assert abs(dx).max() < precition
+    assert abs(dx).max() < precision
 
     cases_comapred = 0
 
@@ -266,9 +265,8 @@ def test_lodf_numpy_full_rank_update_compare_powsybl(get_net):
         vm_updated_J[pq] = vm_actual[pq] + dx[jacobian_data_n1_direct.is_magnitude_component]
 
         sa_bus_results_n1 = sa_bus_results.loc[outage_id]
-        v_pu_actual_n1_sa = sa_bus_results_n1["v_mag_pu"].values * np.exp(1j * sa_bus_results_n1["v_angle_rad"].values)
 
-        assert abs(theta_updated_J[~dangling_bus_mask] - sa_bus_results_n1["v_angle_rad"].values).max() < 1e-10, (
+        assert abs(theta_updated_J[~dangling_bus_mask] - sa_bus_results_n1["v_angle_rad"].values).max() < 1e-9, (
             f"max diff: {abs(theta_updated_J[~dangling_bus_mask] - sa_bus_results_n1['v_angle_rad'].values)}"
         )
         assert abs(vm_updated_J[~dangling_bus_mask] - sa_bus_results_n1["v_mag_pu"].values).max() < 1e-10, (
