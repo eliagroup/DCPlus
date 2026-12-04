@@ -85,8 +85,11 @@ jobs:
 
             BASE_REF="main"
 
-            PR_PAYLOAD="$(gh api \
-              "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${SOURCE_OWNER}:${SOURCE_BRANCH}&base=${BASE_REF}")"
+            PR_PAYLOAD="$(gh api --method GET \
+              "repos/${GITHUB_REPOSITORY}/pulls" \
+              -f state=open \
+              -f "head=${SOURCE_OWNER}:${SOURCE_BRANCH}" \
+              -f "base=${BASE_REF}")"
             PR_COUNT="$(jq 'length' <<<"$PR_PAYLOAD")"
 
             if [ "$PR_COUNT" -ne 1 ]; then
