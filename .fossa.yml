@@ -8,5 +8,6 @@
 version: 3
 
 project:
+  id: "github.com/eliagroup/DCPlusOS"
   name: "DCPlus"
-  team: "Sub-Chapter AI & Data Science"
+  team: "ToOp"
