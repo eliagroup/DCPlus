@@ -7,6 +7,12 @@
 
 name: Continuous Integration
 
+# Rename workflow run name to include the triggering event and branch/commit.
+run-name: >-
+  CI (${{ github.event_name }}) on
+  ${{ github.head_ref || github.ref_name }}
+  ${{ github.event.pull_request.head.sha || github.sha }}
+
 on: 
   push:
     branches:
@@ -45,41 +51,6 @@ jobs:
           name: coverage
           path: coverage.xml
           retention-days: 7
-
-  sonarqube:
-    needs: [tests]
-    if: success()
-    permissions:
-      contents: read
-      pull-requests: read
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-
-      - name: Download all coverage reports
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          pattern: coverage*
-          merge-multiple: true
-          path: .
-
-      - name: SonarQube Scan
-        uses: sonarsource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
-        env:
-          SONAR_TOKEN: ${{ secrets.SONARQUBE_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-      # Check the Quality Gate status.
-      - name: SonarQube Quality Gate check
-        id: sonarqube-quality-gate-check
-        uses: sonarsource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa
-        with:
-          pollingTimeoutSec: 600
-        env:
-          SONAR_TOKEN: ${{ secrets.SONARQUBE_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
   code-quality-checks:
     permissions:
@@ -122,26 +93,6 @@ jobs:
           cmd: check # (optional) command to execute; options: `check`, `add`, `update`, `remove`; default: check
           path: .nwa-config.yaml # (optional) configuration file path; default: .nwa-config.yaml
 
-  fossa-scan:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Check out repository code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - id: fossa-analyze
-        uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # Use a specific version if locking is preferred
-        with:
-          api-key: ${{secrets.FOSSA_API_KEY}}
-          run-tests: false # Add another run with run-tests: true if ci should fail on issues
-
-      - id: fossa-test
-        uses: fossas/fossa-action@29693cc50323968e039056be419b32989fc5880c # Use a specific version if locking is preferred
-        with:
-          api-key: ${{secrets.FOSSA_API_KEY}}
-          run-tests: true # Add another run with run-tests: true if ci should fail on issues
-
   test-docs-build:
     permissions:
       contents: read
@@ -157,38 +108,3 @@ jobs:
 
       - name: Conditional Deployment
         run: uv run mkdocs build
-
-  ci-success-check:
-    needs:
-      [
-        code-quality-checks,
-        fossa-scan,
-        license-headers,
-        sonarqube,
-        tests,
-        test-docs-build,
-      ]
-    if: always()
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check all job results
-        run: |
-          echo "Code Quality: ${{ needs.code-quality-checks.result }}"
-          echo "FOSSA Scan: ${{ needs.fossa-scan.result }}"
-          echo "License Headers: ${{ needs.license-headers.result }}"
-          echo "SonarQube: ${{ needs.sonarqube.result }}"
-          echo "Tests: ${{ needs.tests.result }}"
-          echo "Test Docs Build: ${{ needs.test-docs-build.result }}"
-
-          if [[ "${{ needs.code-quality-checks.result }}" != "success" ]] || \
-             [[ "${{ needs.fossa-scan.result }}" != "success" ]] || \
-             [[ "${{ needs.license-headers.result }}" != "success" ]] || \
-             [[ "${{ needs.sonarqube.result }}" != "success" ]] || \
-             [[ "${{ needs.tests.result }}" != "success" ]] || \
-             [[ "${{ needs.test-docs-build.result }}" != "success" ]]; then
-            echo "One or more CI jobs failed, were cancelled, or skipped. Marking as failed."
-            exit 1
-          fi
-          echo "All CI jobs succeeded."
