@@ -8,6 +8,6 @@
 version: 3
 
 project:
-  id: "github.com/eliagroup/DCPlusOS"
+  id: "github.com/eliagroup/DCPlus"
   name: "DCPlus"
   team: "ToOp"
