@@ -171,7 +171,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@963ce8fe9e4fb39553bd07a010f5e986c4dcff9d
+        uses: astral-sh/setup-uv@ac87a45248d2d392aa1876b67bf2a7ee9fe36ca8
         with:
           version: "0.11.14"
 
